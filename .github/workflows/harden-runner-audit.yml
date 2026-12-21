@@ -1,0 +1,36 @@
+name: Harden-Runner Audit Pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-security-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout synthetic repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test outbound connections
+        run: |
+          curl --fail --silent --show-error --max-time 15 https://example.com -o /dev/null
+          curl --fail --silent --show-error --max-time 15 https://www.iana.org -o /dev/null
+
+      - name: Test synthetic file activity
+        run: |
+          echo "Synthetic runtime security test" >> README.md
+          git diff --stat
+
+      - name: Complete test
+        run: echo "Runtime security audit completed"
